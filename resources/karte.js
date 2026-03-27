@@ -50,6 +50,12 @@
 				var einschraenkung = true;
 				for ( var j = 0; j < bv.length; j++ ) {
 					classes.push( bv[j].ID, bv[j].Betriebsform, bv[j].Typ, bv[j].FlexRaum, bv[j].FlexZeit, bv[j].FlexRaumZeit, bv[j].Filter );
+					if( bv[j].Neu ) {
+						classes.push( 'neu' );
+					}
+					if( bv[j].VAO ) {
+						classes.push( 'vao' );
+					}
 					if( typeof bv[j].Einschraenkung == 'undefined' || bv[j].Einschraenkung === "" ) {
 						bv[j].Einschraenkung = "";
 						einschraenkung = false;

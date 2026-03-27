@@ -26,7 +26,53 @@ class TopoJsonHooks {
 		$wgOut->addModules( 'ext.topojson' );
 		$text = trim( $text );
 
+		list( $orte, $gemeindeliste, $filter, $filterheading ) = self::getGemeindeliste( $text, $args, $parser );
+
+		$out = '<div id="bvMap' . static::$id . '" style="position:relative' . ( ( isset( $args['onclick'] ) ) ? ';display:none' : '' ) . '">
+						<img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPCFET0NUWVBFIHN2ZyBQVUJ MSUMgIi0vL1czQy8vRFREIFNWRyAxLjEvL0VOIiAiaHR0cDovL3d3dy53My5vcmcvR3JhcGhpY3 MvU1ZHLzEuMS9EVEQvc3ZnMTEuZHRkIj4KPHN2ZyB2ZXJzaW9uPSIxLjEiIGlkPSJFYmVuZV8xI iB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8v d3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIKCSB3aWR0aD0iMnB4IiBoZWl naHQ9IjFweCIgdmlld0JveD0iMCAwIDIgMSIgZW5hYmxlLWJhY2tncm91bmQ9Im5ldyAwIDAgMi AxIiB4bWw6c3BhY2U9InByZXNlcnZlIj4KPC9zdmc+" style="width:100%">
+						<div class="graphics" style="position:absolute;top:0">';
+
+		/* Tooltips */
+		$out .= '<div class="bv_tooltip no_display"><h5 class="bv_tooltip_ort"></h5><span class="bv_tooltip_hr"></span><h4 class="bv_tooltip_bv"></h4></div>';
+		$out .= '</div></div>';
+		$out .= '<script>var gemeindeliste' . static::$id . ' = ' . json_encode( $gemeindeliste ) . '</script>';
+		$out .= '<script>var bedarfsverkehre' . static::$id . ' = ' . json_encode( $orte ) . '</script>';
+
+		if( !isset( $args['filter'] ) ) {
+			$filter = '';
+		}
+
+		$out .= '<script>var filter' . static::$id . ' = ' . json_encode( $filter ) . '</script>';
+		$out .= '<script>var filterheading' . static::$id . ' = ' . json_encode( $filterheading ) . '</script>';
+		if( isset( $args['onclick'] ) ) {
+			$out .= '<a class="btn btn-default btn-xs" id="showMap">Karte zeigen</a>';
+		} else {
+			$out .= '<script>var showMap = true;</script>';
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Create list of municipalities
+	 *
+	 * @param String $text
+	 * @param Array $args
+	 * @param Parser $parser
+	 *
+	 * @return Array
+	 */
+	public static function getGemeindeliste( $text, $args, $parser ) {
+		$cache_key = 'topojson-' . md5( json_encode( [ $text, $args ] ) );
+		if( apcu_exists( $cache_key ) ) {
+			return apcu_fetch( $cache_key );
+		}
+
 		$gemeindeliste = [];
+		$orte = [];
+		$filterheading = false;
+		$filter = [];
+
 		$queries = [];
 		$queries['bv'] = '[[Kategorie:Bedarfsverkehr]][[Bundesland::+]][[aktiv::wahr]]';
 		$queries['lv'] = '[[Kategorie:Linienverkehr]][[Bundesland::+]][[aktiv::wahr]]';
@@ -52,15 +98,15 @@ class TopoJsonHooks {
 			$queries = [ 'bundesland' => '[[Kategorie:Bedarfsverkehr]][[Bundesland::' . $args['bundesland'] . ']][[aktiv::wahr]]' ];
 		}
 
-		$orte = [];
-		$filterheading = false;
-		$filter = [];
-
 		foreach( $queries as $typ => $query ) {
 			$query = '{{#ask:' . $query;
-			if( !isset( $args['modell'] ) && !isset( $args['betriebsform'] ) ) {
+			if( !isset( $args['modell'] ) && !isset( $args['betriebsform'] ) && !isset( $args['newsince'] ) ) {
 				$query .= '
 				|?Einschränkung=Einschraenkung';
+			}
+			if( isset( $args['vao'] ) ) {
+				$query .= '
+				|?VAO_ID=VAO';
 			}
 			$query .= '
 				|?Betriebsform
@@ -73,6 +119,7 @@ class TopoJsonHooks {
 				|?Software
 				|?Jahr
 				|?Modell
+				|?Betriebsbeginn#-f[Y/m/d]
 				|?=Name
 				|mainlabel=-
 				|format=array
@@ -80,6 +127,7 @@ class TopoJsonHooks {
 				|headers=plain
 				|headersep==
 				|sep=<BV>
+				|limit=1000
 			}}';
 
 			$angebote = $parser->RecursiveTagParse( $query );
@@ -95,10 +143,10 @@ class TopoJsonHooks {
 					$prop_array[$prop[0]] = $prop[1];
 				}
 			
-				$prop_array['GKZ'] = explode( '&lt;MANY&gt;', $prop_array['GKZ'] ?? [] );
+				$prop_array['GKZ'] = explode( '&lt;MANY&gt;', $prop_array['GKZ'] ?? '' );
 
 				$prop_array['Betriebsform'] = str_replace( "Betriebsform:", "", $prop_array['Betriebsform'] ?? [] );
-				
+
 				if( isset( $args['filter'] ) ) {
 					// Filter je nach Typ setzen
 					if( $typ == 'cs' ) {
@@ -150,6 +198,14 @@ class TopoJsonHooks {
 					$angebote[$key]['Filter'] = $filterkey;
 				}
 				$merkmale = explode( '&lt;MANY&gt;', $prop_array['Merkmal'] ?? '' );
+				if( isset( $args['newsince'] ) ) {
+					$newsince = DateTimeImmutable::createFromFormat('Y/m/d', $args['newsince']);
+					$erstellt = DateTimeImmutable::createFromFormat('Y/m/d', $prop_array['Betriebsbeginn'] );
+					$angebote[$key]['Neu'] = $erstellt > $newsince;
+				}
+				if( isset( $args['vao'] ) ) {
+					$angebote[$key]['VAO'] = ( $prop_array['VAO'] != '' );
+				}
 				foreach( $merkmale as &$merkmal ) {
 					$merkmal = self::clean_class( $merkmal );
 				}
@@ -168,37 +224,21 @@ class TopoJsonHooks {
 				unset( $filterkey );
 			}
 		}
-
-	    ksort( $filter );
+		
+		ksort( $filter );
 		unset( $filter['-'] );
 		unset( $filter[''] );
 
-		$out = '<div id="bvMap' . static::$id . '" style="position:relative' . ( ( isset( $args['onclick'] ) ) ? ';display:none' : '' ) . '">
-						<img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPCFET0NUWVBFIHN2ZyBQVUJ MSUMgIi0vL1czQy8vRFREIFNWRyAxLjEvL0VOIiAiaHR0cDovL3d3dy53My5vcmcvR3JhcGhpY3 MvU1ZHLzEuMS9EVEQvc3ZnMTEuZHRkIj4KPHN2ZyB2ZXJzaW9uPSIxLjEiIGlkPSJFYmVuZV8xI iB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8v d3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIKCSB3aWR0aD0iMnB4IiBoZWl naHQ9IjFweCIgdmlld0JveD0iMCAwIDIgMSIgZW5hYmxlLWJhY2tncm91bmQ9Im5ldyAwIDAgMi AxIiB4bWw6c3BhY2U9InByZXNlcnZlIj4KPC9zdmc+" style="width:100%">
-						<div class="graphics" style="position:absolute;top:0">';
+		$return = [
+			$orte, 
+			$gemeindeliste, 
+			$filter, 
+			$filterheading
+		];
 
-		/* Tooltips */
-		$out .= '<div class="bv_tooltip no_display">
-                <h5 class="bv_tooltip_ort"></h5><span class="bv_tooltip_hr"></span><h4 class="bv_tooltip_bv"></h4>
-            </div>';
-	    $out .= '</div></div>';    
-    
-		$out .= '<script>var gemeindeliste' . static::$id . ' = ' . json_encode( $gemeindeliste ) . '</script>';
-	    $out .= '<script>var bedarfsverkehre' . static::$id . ' = ' . json_encode( $orte ) . '</script>';
+		apcu_store( $cache_key, $return, 60*60*24 );
 
-	    if( !isset( $args['filter'] ) ) {
-	    	$filter = '';
-	   	}
-
-	    $out .= '<script>var filter' . static::$id . ' = ' . json_encode( $filter ) . '</script>';
-	    $out .= '<script>var filterheading' . static::$id . ' = ' . json_encode( $filterheading ) . '</script>';
-	    if( isset( $args['onclick'] ) ) {
-	    	$out .= '<a class="btn btn-default btn-xs" id="showMap">Karte zeigen</a>';
-	   	} else {
-	    	$out .= '<script>var showMap = true;</script>';
-	   	}
-
-		return $out;
+		return $return;
 	}
 
 	/**
@@ -227,6 +267,9 @@ class TopoJsonHooks {
 			'Ä' => 'ae',
 			'ä' => 'ae'
 		];
+		if( is_array( $identifier ) ) {
+			$identifier = join('', $identifier);
+		}
 		$identifier = strtr($identifier, $filter);
 
 		// Valid characters in a CSS identifier are:
