@@ -63,7 +63,7 @@ class TopoJsonHooks {
 	 * @return Array
 	 */
 	public static function getGemeindeliste( $text, $args, $parser ) {
-		$cache_key = 'topojson-' . md5( json_encode( [ $text, $args ] ) );
+		$cache_key = 'topojson-' . md5( str_replace('{{PAGENAME}}',$parser->getTitle()->getText(),json_encode( [ $text, $args ] ) ) );
 		if( apcu_exists( $cache_key ) ) {
 			return apcu_fetch( $cache_key );
 		}
