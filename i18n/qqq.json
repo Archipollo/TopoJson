@@ -1,0 +1,9 @@
+{
+	"topojson-desc": "{{desc|name=TopoJson|url=https://github.com/Archipollo/TopoJson}}",
+	"topojson-error-map": "Error shown instead of the map. $1 is the requested map name.",
+	"topojson-error-query": "Error shown instead of the map.",
+	"topojson-error-property": "Error shown instead of the map.",
+	"topojson-error-failed": "Error shown instead of the map.",
+	"topojson-truncated": "Notice shown below the map. $1 is the result limit.",
+	"topojson-load-error": "Shown when the boundary files cannot be downloaded."
+}

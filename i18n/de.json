@@ -1,0 +1,9 @@
+{
+	"topojson-desc": "Zeigt eine Karte jener Orte, zu denen es Seiten gibt, die einer Semantic-MediaWiki-Abfrage entsprechen",
+	"topojson-error-map": "TopoJson: Es gibt keine Karte mit dem Namen „$1“.",
+	"topojson-error-query": "TopoJson: Die Abfrage zwischen den Tags ist leer.",
+	"topojson-error-property": "TopoJson: Es ist kein Attribut für den Ortscode angegeben.",
+	"topojson-error-failed": "TopoJson: Die Abfrage konnte nicht verarbeitet werden.",
+	"topojson-truncated": "TopoJson: Die Karte zeigt nur die ersten $1 Ergebnisse.",
+	"topojson-load-error": "Die Karte konnte nicht geladen werden."
+}
