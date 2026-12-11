@@ -31,6 +31,14 @@
 	// opaque, as the shared borders of two states are drawn twice
 	stroke: var( --topojson-outline, #bfbfbf );
 	stroke-width: 1.5px;
+	// sharp corners of the outlines would stick out as spikes
+	stroke-linejoin: round;
+}
+
+@media ( max-width: 600px ) {
+	.ext-topojson:not( .is-zoomed ) .ext-topojson-base path {
+		stroke-width: 0.75px;
+	}
 }
 
 .ext-topojson-places path {
