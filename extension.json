@@ -1,41 +1,95 @@
 {
 	"name": "TopoJson",
-	"type":  "parserhook",
-	"author": "Tobias Haider",
-	"version": "0.0.2",
-	"url": "https://github.com/thaider/TopoJson",
+	"type": "parserhook",
+	"author": [
+		"Tobias Haider",
+		"Matteo Stark"
+	],
+	"version": "1.0.0",
+	"url": "https://github.com/Archipollo/TopoJson",
 	"descriptionmsg": "topojson-desc",
 	"license-name": "GPL-2.0",
 	"requires": {
-		"MediaWiki": ">= 1.29.0"
+		"MediaWiki": ">= 1.43.0",
+		"extensions": {
+			"SemanticMediaWiki": "*"
+		}
+	},
+	"config": {
+		"TopoJsonMaps": {
+			"description": "Available maps, selected with the map attribute of the topojson tag",
+			"value": {
+				"austria": {
+					"baseFile": "oesterreich.json",
+					"baseObject": "aut",
+					"placesFile": "gemeinden-2026.json",
+					"placesObject": "gemeinden",
+					"idKey": "iso",
+					"nameKey": "name",
+					"property": "GKZ",
+					"center": [ 13.4, 47.7 ],
+					"scale": 13,
+					"attribution": "Kartengrundlage: Statistik Austria - data.statistik.gv.at (CC BY 4.0), vereinfacht",
+					"regions": {
+						"1": "Burgenland",
+						"2": "Kärnten",
+						"3": "Niederösterreich",
+						"4": "Oberösterreich",
+						"5": "Salzburg",
+						"6": "Steiermark",
+						"7": "Tirol",
+						"8": "Vorarlberg",
+						"9": "Wien"
+					}
+				}
+			}
+		}
+	},
+	"AutoloadNamespaces": {
+		"MediaWiki\\Extension\\TopoJson\\": "src/"
+	},
+	"HookHandlers": {
+		"main": {
+			"class": "MediaWiki\\Extension\\TopoJson\\Hooks",
+			"services": [
+				"MainConfig"
+			]
+		}
+	},
+	"Hooks": {
+		"ParserFirstCallInit": "main"
 	},
 	"ResourceFileModulePaths": {
 		"localBasePath": "resources",
 		"remoteExtPath": "TopoJson/resources"
 	},
 	"ResourceModules": {
-		"ext.topojson": {
-			"scripts": [
-				"d3.js", 
-				"topojson.min.js", 
-				"gemeindeliste.js", 
-				"karte.js"
-			],
+		"ext.topojson.styles": {
 			"styles": [
 				"topojson.less"
 			]
+		},
+		"ext.topojson": {
+			"scripts": [
+				"d3.js",
+				"topojson.min.js",
+				"map.js"
+			],
+			"dependencies": [
+				"mediawiki.util"
+			],
+			"messages": [
+				"topojson-load-error"
+			]
 		}
+	},
+	"ExtensionMessagesFiles": {
+		"TopoJsonMagic": "TopoJson.i18n.magic.php"
 	},
 	"MessagesDirs": {
 		"TopoJson": [
 			"i18n"
 		]
-	},
-	"AutoloadClasses": {
-		"TopoJsonHooks": "TopoJson.hooks.php"
-	},
-	"Hooks": {
-		"ParserFirstCallInit": "TopoJsonHooks::onParserFirstCallInit"
 	},
 	"manifest_version": 2
 }

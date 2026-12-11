@@ -1,3 +1,11 @@
 {
-	"topojson-desc": "Add TopoJson functionality."
+	"topojson-desc": "Shows a map of the places which have pages matching a Semantic MediaWiki query",
+	"topojson-error-map": "TopoJson: there is no map called \"$1\".",
+	"topojson-error-query": "TopoJson: the query between the tags is empty.",
+	"topojson-error-property": "TopoJson: no property for the place code is set.",
+	"topojson-error-failed": "TopoJson: the query could not be processed.",
+	"topojson-error-places": "TopoJson: the place names of the map \"$1\" cannot be read.",
+	"topojson-unknown-places": "TopoJson: unknown place names, not shown on the map: $1",
+	"topojson-truncated": "TopoJson: only the first $1 results are shown on the map.",
+	"topojson-load-error": "The map could not be loaded."
 }
