@@ -5,9 +5,23 @@
 	position: relative;
 	width: 100%;
 	aspect-ratio: ~'2 / 1';
+	// one finger still scrolls the page, pinching is left to the map
+	touch-action: pan-y;
+
+	&.is-zoomed {
+		touch-action: none;
+	}
 
 	svg {
-		display: block;
+		position: absolute;
+		top: 0;
+		left: 0;
+	}
+}
+
+@media ( max-width: 600px ) {
+	.ext-topojson {
+		aspect-ratio: ~'4 / 3';
 	}
 }
 

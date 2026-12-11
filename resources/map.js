@@ -3,6 +3,9 @@
 
 	var MAX_ZOOM = 60 / 13;
 
+	// narrower maps may be zoomed further, to the same detail as at this width
+	var FULL_WIDTH = 960;
+
 	var TOOLTIP_OFFSET = 15;
 
 	var files = {};
@@ -35,6 +38,8 @@
 	function draw( element, config, base, topology ) {
 		var found = {},
 			width = 0,
+			height = 0,
+			minScale = 0,
 			pinned = null;
 
 		var geometries = topology.objects[ config.placesObject ].geometries.filter( function ( geometry ) {
@@ -61,10 +66,17 @@
 
 		var zoom = d3.behavior.zoom().on( 'zoom', function () {
 			hideTooltip();
-			projection.translate( d3.event.translate ).scale( d3.event.scale );
+			var factor = d3.event.scale / minScale,
+				translate = [
+					clamp( d3.event.translate[ 0 ], width, factor ),
+					clamp( d3.event.translate[ 1 ], height, factor )
+				];
+			zoom.translate( translate );
+			projection.translate( translate ).scale( d3.event.scale );
+			$( element ).toggleClass( 'is-zoomed', factor > 1.001 );
 			redraw();
 		} );
-		group.call( zoom );
+		svg.call( zoom );
 
 		group.append( 'g' )
 			.attr( 'class', 'ext-topojson-base' )
@@ -134,7 +146,7 @@
 				left = mouse[ 0 ] - TOOLTIP_OFFSET - $tooltip.outerWidth();
 			}
 			var top = mouse[ 1 ] + TOOLTIP_OFFSET;
-			if ( mouse[ 1 ] > width / 4 ) {
+			if ( mouse[ 1 ] > height / 2 ) {
 				top = mouse[ 1 ] - TOOLTIP_OFFSET - $tooltip.outerHeight();
 			}
 			$tooltip.css( { left: Math.max( 0, left ), top: top } );
@@ -150,21 +162,36 @@
 			group.selectAll( 'path' ).attr( 'd', path );
 		}
 
-		function resize() {
-			if ( !element.clientWidth || element.clientWidth === width ) {
-				return;
-			}
-			width = element.clientWidth;
-			var height = width / 2,
-				scale = height * config.scale;
+		// keeps the map from being moved out of its box
+		function clamp( position, size, factor ) {
+			var half = size / 2 * factor;
+			return Math.max( size - half, Math.min( half, position ) );
+		}
 
-			svg.attr( 'width', width ).attr( 'height', height );
-			projection.scale( scale ).translate( [ width / 2, height / 2 ] );
-			zoom.translate( projection.translate() )
-				.scale( scale )
-				.scaleExtent( [ scale, scale * MAX_ZOOM ] );
+		function reset() {
+			projection.scale( minScale ).translate( [ width / 2, height / 2 ] );
+			zoom.translate( projection.translate() ).scale( minScale );
+			$( element ).removeClass( 'is-zoomed' );
 			hideTooltip();
 			redraw();
+		}
+
+		function resize() {
+			var newWidth = element.clientWidth,
+				newHeight = element.clientHeight;
+			if ( !newWidth || ( newWidth === width && newHeight === height ) ) {
+				return;
+			}
+			width = newWidth;
+			height = newHeight;
+			minScale = width / 2 * config.scale;
+
+			svg.attr( 'width', width ).attr( 'height', height );
+			zoom.scaleExtent( [
+				minScale,
+				minScale * MAX_ZOOM * Math.max( 1, FULL_WIDTH / width )
+			] );
+			reset();
 		}
 
 		$( element ).on( 'click', function ( event ) {
